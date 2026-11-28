@@ -314,12 +314,12 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> dict[str, Any]:
         """Resolve monitored terminals with a MAC hit or an IP probe.
 
-        ``device.txt`` rows are ``MAC,IP,显示名,实体名``. Column 2 is an
-        optional LAN probe address: a terminal is online when its MAC is
-        present in the fresh router host table OR the probe IP answers.
-        This fixes devices the router mislabels as offline, and is shared
-        by Device Online Count and every device_tracker entity so the
-        sensor and trackers can never disagree.
+        ``device.txt`` rows are ``MAC,IP,显示名,实体名[,模式]``. Column 2 is
+        an optional LAN probe address; column 5 picks the decision mode:
+        ``mac`` (MAC hit only), ``ip`` (probe only — fastest offline
+        detection), empty/``both`` (MAC OR probe, the default). The result
+        is shared by Device Online Count and every device_tracker entity so
+        the sensor and trackers can never disagree.
         """
         entries = self.monitored or []
         if not entries:
@@ -333,10 +333,12 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for device in devices
             if device.get("mac")
         }
+        # ``mac``-mode rows never need a probe; everything else with an
+        # IP (``ip`` and ``both`` modes) is probed concurrently.
         probe_indexes = [
             index
             for index, item in enumerate(entries)
-            if item.get("ip")
+            if item.get("ip") and item.get("mode") != "mac"
         ]
         probe_results = await asyncio.gather(
             *(
@@ -357,14 +359,20 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for index, item in enumerate(entries):
             mac = str(item.get("mac") or "")
             probe_ip = str(item.get("ip") or "")
+            mode = str(item.get("mode") or "both")
             matched = by_mac.get(mac)
             probed = ip_online.get(index, False)
-            online = matched is not None or probed
-            if matched and probed:
+            if mode == "ip":
+                online = probed
+            elif mode == "mac":
+                online = matched is not None
+            else:
+                online = matched is not None or probed
+            if matched and probed and mode == "both":
                 source = "mac+ip"
-            elif matched:
+            elif matched and mode != "ip":
                 source = "mac"
-            elif probed:
+            elif probed and mode != "mac":
                 source = "ip"
             else:
                 source = ""
@@ -379,6 +387,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "state": "online" if online else "offline",
                     "online": online,
                     "source": source,
+                    "mode": mode,
                 }
             )
         online_count = sum(1 for row in rows if row["online"])

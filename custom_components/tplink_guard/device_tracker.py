@@ -4,10 +4,11 @@ Each line of the device list file (``lists/device.txt`` inside the
 integration folder) defines one terminal that gets its own device_tracker
 entity showing whether it is online (home) or offline (not_home).
 
-Line format: ``MAC, IP, display_name, entity_name``. Column 2 (IP) is an
-optional LAN probe fallback: the terminal is home when its MAC is in the
-router online table OR the probe IP answers (``MAC,,display_name,entity_name``
-keeps MAC-only matching). Column 3 is the friendly/display name (Chinese
+Line format: ``MAC, IP, display_name, entity_name[, mode]``. Column 2 (IP)
+is an optional LAN probe fallback; column 5 (optional) picks the decision
+mode: ``mac`` (MAC hit only), ``ip`` (probe only — fastest offline
+detection) or empty/``both`` (default: MAC in the router online table OR
+probe answers). Column 3 is the friendly/display name (Chinese
 allowed); column 4 builds
 the entity id (``device_tracker.tplink_guard_<entity_name>``). If the
 entity name is missing it is derived from the router hostname (falling
@@ -208,14 +209,17 @@ class MonitoredTerminalTracker(CoordinatorEntity, DeviceTrackerEntity):
             ip = str(row.get("ip") or "")
             hostname = str(row.get("hostname") or "")
             source = str(row.get("source") or "")
+            mode = str(row.get("mode") or "both")
         else:
             ip = str(device.get("ip") or "") if device else ""
             hostname = str(device.get("hostname") or "") if device else ""
             source = "mac" if device else ""
+            mode = "both"
         return {
             "mac": self._mac,
             "ip": ip,
             "hostname": hostname,
             "source": source,
+            "mode": mode,
             ATTR_LAST_UPDATE: data.get(ATTR_LAST_UPDATE),
         }

@@ -225,6 +225,9 @@ def load_monitored(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
     online even if the router mislabels it offline (``MAC,,显示名,实体名``
     keeps the MAC-only behaviour). Column 3 is the friendly display name,
     column 4 the entity id used for ``device_tracker.tplink_guard_<id>``.
+    Column 5 (optional) is the offline-decision mode: ``mac`` (MAC hit
+    only), ``ip`` (probe only — fastest offline detection and skips the
+    MAC match) or empty/``both`` (default: MAC hit OR probe answers).
     The legacy ``MAC,实体名,显示名`` 3-column form is still accepted.
     A missing entity id is auto-filled later from the router hostname.
     Comment lines start with ``#``. The function name is kept for API
@@ -278,8 +281,32 @@ def load_monitored(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
         else:
             entity_id = fields[1] if len(fields) > 1 else ""
             name = fields[2] if len(fields) > 2 else ""
+        # Column 5 (optional): offline-decision mode. ``mac`` = MAC hit
+        # only, ``ip`` = probe only, empty/``both`` = MAC OR probe. An
+        # ``ip`` mode without an IP column cannot probe and degrades to
+        # the default.
+        mode_raw = fields[4].strip().lower() if len(fields) >= 5 else ""
+        if mode_raw in ("mac", "ip"):
+            mode = mode_raw
+        else:
+            if mode_raw not in ("", "both", "mac+ip", "all"):
+                _LOGGER.debug(
+                    "Unknown offline mode %r in %s, using mac+ip",
+                    mode_raw,
+                    text,
+                )
+            mode = "both"
+        if mode == "ip" and not ip:
+            _LOGGER.debug("ip mode without probe IP in %s, using mac+ip", text)
+            mode = "both"
         result.append(
-            {"mac": mac, "ip": ip, "entity_id": entity_id, "name": name}
+            {
+                "mac": mac,
+                "ip": ip,
+                "entity_id": entity_id,
+                "name": name,
+                "mode": mode,
+            }
         )
     return result
 
