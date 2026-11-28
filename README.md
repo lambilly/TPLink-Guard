@@ -238,7 +238,7 @@ mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq
 
 | 服务 | 说明 |
 |---|---|
-| `tplink_guard.reload_whitelist` | 立即从配置路径重新读取全部名单（白名单、客人、设备、分组、AP）并刷新实体状态。名单变化 normally 会自动重载，此服务用于手动强制刷新。 |
+| `tplink_guard.reload_whitelist` | 立即从配置路径重新读取全部名单（白名单、客人、设备、分组、AP）并刷新实体状态。名单变化通常会自动重载，此服务用于手动强制刷新。 |
 
 ## 目录结构
 
