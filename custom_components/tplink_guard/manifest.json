@@ -4,7 +4,7 @@
   "codeowners": [],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/lambilly/tplink_guard",
+  "documentation": "https://github.com/lambilly/TPLink-Guard",
   "icon": "mdi:router-network",
   "integration_type": "hub",
   "iot_class": "local_polling",
