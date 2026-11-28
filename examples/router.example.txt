@@ -2,5 +2,5 @@
 # IP 动态或为空时用 ,, 留空（如 MAC,,中文名,英文名）；MAC 比对 TPLINK 在线终端表，IP 额外做 LAN 探测
 # 修改/增删后自动重载，也可调用 tplink_guard.reload_whitelist
 192.168.1.1, 192.168.1.1, 主路由, main_router
-94-83-C4-53-EC-0C,,旁路由, istoreos
+02-00-00-00-00-47,,旁路由, istoreos
 192.168.1.3, 192.168.1.3, 交换机, switch
