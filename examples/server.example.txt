@@ -1,6 +1,0 @@
-# TPLink Guard server 名单：每行格式 MAC,IP,中文名,英文名
-# IP 动态或为空时用 ,, 留空（如 MAC,,中文名,英文名）；MAC 比对 TPLINK 在线终端表，IP 额外做 LAN 探测
-# 修改/增删后自动重载，也可调用 tplink_guard.reload_whitelist
-02-00-00-00-00-01,,群晖NAS, synology_nas
-02-00-00-00-00-73,,飞牛NAS, fn_nas
-192.168.1.77, 192.168.1.77, Daphile  Music Server, daphile_music
