@@ -95,6 +95,7 @@ async def async_probe_aps(
             {
                 "ip": str(ap.get("ip") or ""),
                 "name": str(ap.get("name") or ap.get("ip") or ""),
+                "name_en": str(ap.get("name_en") or ""),
                 "online": online is True,
             }
         )

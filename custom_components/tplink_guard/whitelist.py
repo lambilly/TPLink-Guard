@@ -312,11 +312,14 @@ def load_monitored(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
 
 
 def _read_aps_lines(lines: list[str], source: str) -> list[dict[str, str]]:
-    """Parse AP entries from raw lines (``MAC, IP, 名称``).
+    """Parse AP entries from raw lines (``MAC, IP, 中文名[, 英文名]``).
 
-    The legacy ``IP, 名称`` form is still accepted. An empty IP column
-    (``MAC,,名称``) is skipped. APs are probed directly over the LAN
-    because AC-managed APs never appear in the router's host_info table.
+    The unified 4-column form matches the other network sections
+    (``MAC,IP,中文名,英文名``); the trailing English name is optional and
+    empty for 3-column rows. The legacy ``IP, 名称`` form is still accepted.
+    An empty IP column (``MAC,,名称``) is skipped. APs are probed directly
+    over the LAN because AC-managed APs never appear in the router's
+    host_info table.
     """
     result: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -325,17 +328,19 @@ def _read_aps_lines(lines: list[str], source: str) -> list[dict[str, str]]:
         if not body:
             continue
         parts = [part.strip() for part in body.split(",")]
-        # New 3-column form: MAC, IP, 名称 — probe IP is column 2, name is 3.
-        # Legacy 2-column form: IP, 名称 — probe IP is column 1, name is 2.
+        # 4/3-column form: MAC, IP, 中文名[, 英文名] — probe IP is column 2,
+        # names start at column 3. Legacy 2-column form: IP, 名称.
         first = parts[0] if parts else ""
         if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", first):
             ip = first
             name = parts[1] if len(parts) > 1 else ""
+            name_en = ""
         elif len(parts) >= 2 and re.fullmatch(
             r"\d{1,3}(?:\.\d{1,3}){3}", parts[1]
         ):
             ip = parts[1]
             name = parts[2] if len(parts) > 2 else ""
+            name_en = parts[3] if len(parts) > 3 else ""
         else:
             # Empty IP column (MAC,,name) or invalid row: skip entirely.
             _LOGGER.debug("Skipping invalid/empty-IP AP line in %s: %s", source, line)
@@ -343,7 +348,7 @@ def _read_aps_lines(lines: list[str], source: str) -> list[dict[str, str]]:
         if not ip or ip in seen:
             continue
         seen.add(ip)
-        result.append({"ip": ip, "name": name or ip})
+        result.append({"ip": ip, "name": name or ip, "name_en": name_en})
     return result
 
 

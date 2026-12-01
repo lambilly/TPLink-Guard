@@ -162,8 +162,8 @@ v1.6.18 起推荐使用合并名单：一个文件分五个区，分区标记为
 
 ```
 [ap]
-AA-BB-CC-DD-EE-01, 192.168.1.11, Living Room AP
-AA-BB-CC-DD-EE-02, 192.168.1.12, Bedroom AP
+AA-BB-CC-DD-EE-01, 192.168.1.11, Living Room AP, living_ap
+AA-BB-CC-DD-EE-02, 192.168.1.12, Bedroom AP, bedroom_ap
 
 [asr]
 AA-BB-CC-DD-EE-11, 192.168.1.91, 客厅音箱, keting_speaker
@@ -181,9 +181,11 @@ AA-BB-CC-DD-EE-31, 192.168.1.125, HA主机, haos
 AA-BB-CC-DD-EE-41,, 旁路由, backup_router
 ```
 
+五个分区的行格式统一为 `MAC,IP,中文名,英文名`（`[ap]` 区自 v1.6.19 起也带第 4 列英文名）。
+
 ### AP 名单 `ap.txt`（旧版单独文件，仍兼容）
 
-格式：`MAC, IP, 名称`。AP 由路由器 AC 管理，**不会出现在 `host_info` 终端表里**，因此集成直接对第 2 列 IP 做探测（ICMP → TCP）；IP 为空（`MAC,,名称`）的行跳过。第 3 列名称用于列表属性显示。
+格式：`MAC, IP, 名称`（或与合并名单一致的四列 `MAC, IP, 中文名, 英文名`，第 4 列可选）。AP 由路由器 AC 管理，**不会出现在 `host_info` 终端表里**，因此集成直接对第 2 列 IP 做探测（ICMP → TCP）；IP 为空（`MAC,,名称`）的行跳过。第 3 列名称用于列表属性显示。
 
 ```
 AA-BB-CC-DD-EE-01, 192.168.1.11, Living Room AP
