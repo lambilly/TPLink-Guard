@@ -311,29 +311,15 @@ def load_monitored(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
     return result
 
 
-def load_aps(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
-    """Load the AP list.
+def _read_aps_lines(lines: list[str], source: str) -> list[dict[str, str]]:
+    """Parse AP entries from raw lines (``MAC, IP, 名称``).
 
-    New format is ``MAC, IP, 名称``: the probe target is the IP (column 2)
-    and the display name is column 3. An empty IP column (``MAC,,名称``)
-    is skipped. The legacy ``IP, 名称`` form is still accepted.
-
-    APs are probed directly over the LAN because AC-managed APs never
-    appear in the router's host_info table.
+    The legacy ``IP, 名称`` form is still accepted. An empty IP column
+    (``MAC,,名称``) is skipped. APs are probed directly over the LAN
+    because AC-managed APs never appear in the router's host_info table.
     """
-    if not path:
-        return []
-    file_path = Path(path)
-    if not file_path.exists():
-        _LOGGER.warning("AP list file not found: %s", file_path)
-        return []
     result: list[dict[str, str]] = []
     seen: set[str] = set()
-    try:
-        lines = file_path.read_text(encoding="utf-8-sig").splitlines()
-    except (OSError, UnicodeError) as err:
-        _LOGGER.error("Failed to read AP list %s: %s", file_path, err)
-        return []
     for line in lines:
         body = line.split("#", 1)[0].strip()
         if not body:
@@ -352,13 +338,37 @@ def load_aps(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
             name = parts[2] if len(parts) > 2 else ""
         else:
             # Empty IP column (MAC,,name) or invalid row: skip entirely.
-            _LOGGER.debug("Skipping invalid/empty-IP AP line: %s", line)
+            _LOGGER.debug("Skipping invalid/empty-IP AP line in %s: %s", source, line)
             continue
         if not ip or ip in seen:
             continue
         seen.add(ip)
         result.append({"ip": ip, "name": name or ip})
     return result
+
+
+def load_aps(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
+    """Load the AP list.
+
+    New format is ``MAC, IP, 名称``: the probe target is the IP (column 2)
+    and the display name is column 3. An empty IP column (``MAC,,名称``)
+    is skipped. The legacy ``IP, 名称`` form is still accepted.
+
+    APs are probed directly over the LAN because AC-managed APs never
+    appear in the router's host_info table.
+    """
+    if not path:
+        return []
+    file_path = Path(path)
+    if not file_path.exists():
+        _LOGGER.warning("AP list file not found: %s", file_path)
+        return []
+    try:
+        lines = file_path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError) as err:
+        _LOGGER.error("Failed to read AP list %s: %s", file_path, err)
+        return []
+    return _read_aps_lines(lines, str(file_path))
 
 
 def load_checklist(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
@@ -426,8 +436,10 @@ def load_checklist(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
     return result
 
 
-def load_checklist_by_mac(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
-    """Load an online-check list whose columns are MAC, IP, 中文名, 英文名.
+def _read_mac_checklist_lines(
+    lines: list[str], source: str
+) -> list[dict[str, str]]:
+    """Parse ``MAC,IP,中文名,英文名`` checklist rows from raw lines.
 
     Every data line is ``MAC,IP,中文名,英文名`` (``#`` starts a comment):
 
@@ -441,19 +453,8 @@ def load_checklist_by_mac(path: str | os.PathLike[str] | None) -> list[dict[str,
 
     No HA entity state is consulted. Duplicate keys are ignored.
     """
-    if not path:
-        return []
-    file_path = Path(path)
-    if not file_path.exists():
-        _LOGGER.warning("MAC checklist file not found: %s", file_path)
-        return []
     result: list[dict[str, str]] = []
     seen: set[str] = set()
-    try:
-        lines = file_path.read_text(encoding="utf-8-sig").splitlines()
-    except (OSError, UnicodeError) as err:
-        _LOGGER.error("Failed to read MAC checklist %s: %s", file_path, err)
-        return []
     for line in lines:
         body = line.split("#", 1)[0].strip()
         if not body:
@@ -502,11 +503,102 @@ def load_checklist_by_mac(path: str | os.PathLike[str] | None) -> list[dict[str,
             }
         else:
             # Lists are IP/MAC only; entity-id rows are no longer accepted.
-            _LOGGER.debug("Skipping non-IP/MAC checklist line: %s", line)
+            _LOGGER.debug(
+                "Skipping non-IP/MAC checklist line in %s: %s", source, line
+            )
             continue
         seen.add(key)
         result.append(item)
     return result
+
+
+def load_checklist_by_mac(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
+    """Load an online-check list whose columns are MAC, IP, 中文名, 英文名."""
+    if not path:
+        return []
+    file_path = Path(path)
+    if not file_path.exists():
+        _LOGGER.warning("MAC checklist file not found: %s", file_path)
+        return []
+    try:
+        lines = file_path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError) as err:
+        _LOGGER.error("Failed to read MAC checklist %s: %s", file_path, err)
+        return []
+    return _read_mac_checklist_lines(lines, str(file_path))
+
+
+# Sections recognised inside a merged ``network.txt`` file. ``ap`` uses the
+# AP parser (MAC, IP, 名称); every other section uses the MAC/IP checklist
+# parser (MAC,IP,中文名,英文名).
+NETWORK_AP_SECTIONS: tuple[str, ...] = ("ap",)
+NETWORK_CHECKLIST_SECTIONS: tuple[str, ...] = ("gateway", "asr", "server", "router")
+
+_SECTION_HEADER = re.compile(r"\[([a-z_]+)\]", re.IGNORECASE)
+
+
+def _split_network_sections(path: Path) -> dict[str, list[str]]:
+    """Split a merged network file into ``[section]`` -> raw lines."""
+    sections: dict[str, list[str]] = {}
+    current: str | None = None
+    saw_header = False
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        header = _SECTION_HEADER.fullmatch(stripped)
+        if header:
+            current = header.group(1).lower()
+            sections.setdefault(current, [])
+            saw_header = True
+            continue
+        if current is None:
+            # Data lines before the first [section] header are ignored.
+            if not stripped.startswith("#"):
+                _LOGGER.warning(
+                    "Ignoring data line before any [section] header in %s: %s",
+                    path,
+                    stripped,
+                )
+            continue
+        sections[current].append(line)
+    if not saw_header:
+        _LOGGER.warning("No [section] headers found in %s", path)
+    return sections
+
+
+def load_network_section(
+    path: str | os.PathLike[str] | None, section: str
+) -> list[dict[str, str]]:
+    """Load one ``[section]`` from the merged ``network.txt`` file.
+
+    Supported sections: ``ap`` (rows ``MAC, IP, 名称``) and ``gateway`` /
+    ``asr`` / ``server`` / ``router`` (rows ``MAC,IP,中文名,英文名``).
+    Each section keeps its own column layout and ``#`` comments. A missing
+    section yields an empty list and a warning so a typo never silently
+    zeroes out a group.
+    """
+    if not path:
+        return []
+    file_path = Path(path)
+    if not file_path.exists():
+        _LOGGER.warning("Network list file not found: %s", file_path)
+        return []
+    try:
+        sections = _split_network_sections(file_path)
+    except (OSError, UnicodeError) as err:
+        _LOGGER.error("Failed to read network list %s: %s", file_path, err)
+        return []
+    lines = sections.get(section)
+    if lines is None:
+        _LOGGER.warning("Section [%s] not found in %s", section, file_path)
+        return []
+    if section in NETWORK_AP_SECTIONS:
+        return _read_aps_lines(lines, f"{file_path}#[{section}]")
+    if section in NETWORK_CHECKLIST_SECTIONS:
+        return _read_mac_checklist_lines(lines, f"{file_path}#[{section}]")
+    _LOGGER.debug("Unknown network section [%s] in %s", section, file_path)
+    return []
 
 
 def load_gateways(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:

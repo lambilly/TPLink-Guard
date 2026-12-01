@@ -23,6 +23,7 @@ from .const import (
     CONF_GATEWAY_PATH,
     CONF_MATCH_BY,
     CONF_MONITORED_PATH,
+    CONF_NETWORK_PATH,
     CONF_ROUTER_PATH,
     CONF_SERVER_PATH,
     CONF_WATCHLIST_PATH,
@@ -33,6 +34,7 @@ from .const import (
     DEFAULT_LISTS_RELDIR,
     DEFAULT_MATCH_BY,
     DEFAULT_MONITORED_FILENAME,
+    DEFAULT_NETWORK_FILENAME,
     DEFAULT_PHONE_FILENAME,
     DEFAULT_ROUTER_FILENAME,
     DEFAULT_SCAN_INTERVAL,
@@ -89,6 +91,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "tplink_guard_asr.txt": DEFAULT_ASR_FILENAME,
         "tplink_guard_server.txt": DEFAULT_SERVER_FILENAME,
         "tplink_guard_router.txt": DEFAULT_ROUTER_FILENAME,
+        "tplink_guard_network.txt": DEFAULT_NETWORK_FILENAME,
     }
 
     def _config_path(value: str | None) -> str | None:
@@ -109,6 +112,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 DEFAULT_ASR_FILENAME,
                 DEFAULT_SERVER_FILENAME,
                 DEFAULT_ROUTER_FILENAME,
+                DEFAULT_NETWORK_FILENAME,
             )
             else None
         )
@@ -140,6 +144,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entry.data.get(CONF_MONITORED_PATH)
                 or hass.config.path(DEFAULT_MONITORED_FILENAME),
             )
+        ),
+        network_path=_config_path(
+            options.get(CONF_NETWORK_PATH, entry.data.get(CONF_NETWORK_PATH))
+            or hass.config.path(DEFAULT_LISTS_RELDIR, DEFAULT_NETWORK_FILENAME)
         ),
         ap_path=_config_path(
             options.get(CONF_AP_PATH, entry.data.get(CONF_AP_PATH))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -28,6 +29,7 @@ from .whitelist import (
     load_checklist,
     load_checklist_by_mac,
     load_monitored,
+    load_network_section,
     load_whitelist,
     split_watch_note,
     summarize_device,
@@ -49,6 +51,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         match_by: str,
         scan_interval: int,
         monitored_path: str | None = None,
+        network_path: str | None = None,
         ap_path: str | None = None,
         gateway_path: str | None = None,
         asr_path: str | None = None,
@@ -72,8 +75,14 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.monitored_path = monitored_path
         self.monitored: list[dict[str, str]] = load_monitored(monitored_path)
         self._monitored_mtime = whitelist_mtime(monitored_path)
+        # Merged network-infra list (network.txt with [ap]/[asr]/[gateway]/
+        # [server]/[router] sections). When the file exists it takes
+        # precedence over the five per-group files, so existing installs
+        # migrate without touching their config entry.
+        self.network_path = network_path
+        self._network_mtime = whitelist_mtime(self.network_path)
         self.ap_path = ap_path
-        self.aps: list[dict[str, str]] = load_aps(ap_path)
+        self.aps: list[dict[str, str]] = self._load_ap_list()
         self._ap_mtime = whitelist_mtime(ap_path)
         # Generic list-driven checklists: gateway / ASR / server / router.
         # Each group has its own TXT file and produces its own count sensor.
@@ -102,8 +111,22 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_good_data: dict[str, Any] | None = None
         self._yield_until: datetime | None = None
 
+    def _network_file_active(self) -> bool:
+        """True while the merged network.txt exists (it then wins)."""
+        if not self.network_path:
+            return False
+        return os.path.isfile(self.network_path)
+
+    def _load_ap_list(self) -> list[dict[str, str]]:
+        """Read the AP list from network.txt ([ap]) or the legacy file."""
+        if self._network_file_active():
+            return load_network_section(self.network_path, "ap")
+        return load_aps(self.ap_path)
+
     def _read_checklist(self, name: str) -> list[dict[str, str]]:
         """Read a checklist with the loader matching its entry format."""
+        if self._network_file_active():
+            return load_network_section(self.network_path, name)
         path = self.checklist_paths[name]
         if name in MAC_CHECKLIST_GROUPS:
             return load_checklist_by_mac(path)
@@ -117,8 +140,9 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._watchlist_mtime = whitelist_mtime(self.watchlist_path)
         self.monitored = load_monitored(self.monitored_path)
         self._monitored_mtime = whitelist_mtime(self.monitored_path)
-        self.aps = load_aps(self.ap_path)
+        self.aps = self._load_ap_list()
         self._ap_mtime = whitelist_mtime(self.ap_path)
+        self._network_mtime = whitelist_mtime(self.network_path)
         for name, _, _ in CHECKLIST_GROUPS:
             self.checklists[name] = self._read_checklist(name)
             self._checklist_mtimes[name] = whitelist_mtime(self.checklist_paths[name])
@@ -140,10 +164,20 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Monitored list changed, reloading")
             self.monitored = load_monitored(self.monitored_path)
             self._monitored_mtime = current
+        # Merged network.txt: one mtime drives AP + all checklist groups.
+        if self._network_file_active():
+            current = whitelist_mtime(self.network_path)
+            if current and current != self._network_mtime:
+                _LOGGER.debug("Network list changed, reloading all sections")
+                self.aps = self._load_ap_list()
+                for name, _, _ in CHECKLIST_GROUPS:
+                    self.checklists[name] = self._read_checklist(name)
+                self._network_mtime = current
+            return
         current = whitelist_mtime(self.ap_path)
         if current and current != self._ap_mtime:
             _LOGGER.debug("AP list changed, reloading")
-            self.aps = load_aps(self.ap_path)
+            self.aps = self._load_ap_list()
             self._ap_mtime = current
         for name, _, _ in CHECKLIST_GROUPS:
             current = whitelist_mtime(self.checklist_paths[name])

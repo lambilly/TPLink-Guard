@@ -74,13 +74,10 @@
    | `whitelist.example.txt` | `whitelist.txt` | 白名单 | 必需 |
    | `guestphone.example.txt` | `guestphone.txt` | 客人手机名单 | 可选 |
    | `device.example.txt` | `device.txt` | 设备终端名单（生成 tracker） | 可选 |
-   | `ap.example.txt` | `ap.txt` | AP 名单 | 可选 |
-   | `gateway.example.txt` | `gateway.txt` | 网关 / 蓝牙代理名单 | 可选 |
-   | `asr.example.txt` | `asr.txt` | ASR 语音终端名单 | 可选 |
-   | `server.example.txt` | `server.txt` | 服务器 / 主机名单 | 可选 |
-   | `router.example.txt` | `router.txt` | 网络基础设施名单 | 可选 |
+   | `network.example.txt` | `network.txt` | 网络基础设施合并名单（AP / ASR / 网关 / 服务器 / 路由） | 可选 |
 
-   按你自己的终端填写；不需要的分组可留空文件，对应实体仍会创建但计数为 0。
+   按你自己的终端填写；不需要的分组可留空文件（或空分区），对应实体仍会创建但计数为 0。
+   `network.txt` 是 v1.6.18 起的合并格式：一个文件用 `[ap] / [asr] / [gateway] / [server] / [router]` 分区代替原来的五个单独 TXT（`ap.txt`、`asr.txt`、`gateway.txt`、`server.txt`、`router.txt`）。**`network.txt` 存在时优先生效**，五个旧文件会被忽略；旧文件也可以继续使用（向后兼容），但请不要同时维护两份。
 3. 重启 Home Assistant。
 4. 在 HA 中进入「设置 → 设备与服务 → 添加集成」，搜索 `TPLink Guard`，按提示填写主机、端口、用户名、密码及刷新周期等。
 5. 完成后可在集成的「配置 / 选项」里随时修改刷新周期与名单路径，保存后自动重载。
@@ -159,7 +156,32 @@ AA-BB-CC-DD-EE-02,, 设备A, dev_a, mac
 AA-BB-CC-DD-EE-03, 192.168.1.30, 网络存储, nas, ip
 ```
 
-### AP 名单 `ap.txt`
+### 网络基础设施合并名单 `network.txt`
+
+v1.6.18 起推荐使用合并名单：一个文件分五个区，分区标记为 `[ap]`、`[asr]`、`[gateway]`、`[server]`、`[router]`，各区保留自己原有的行格式与 `#` 注释。**该文件存在时优先生效**，原来的 `ap.txt` / `asr.txt` / `gateway.txt` / `server.txt` / `router.txt` 会被忽略；删掉 `[xxx]` 分区即清空该分组，分区名写错会在日志中告警。
+
+```
+[ap]
+AA-BB-CC-DD-EE-01, 192.168.1.11, Living Room AP
+AA-BB-CC-DD-EE-02, 192.168.1.12, Bedroom AP
+
+[asr]
+AA-BB-CC-DD-EE-11, 192.168.1.91, 客厅音箱, keting_speaker
+AA-BB-CC-DD-EE-12,, 卧室音箱, woshi_speaker
+
+[gateway]
+AA-BB-CC-DD-EE-21, 192.168.1.4, 客厅网关, living_gateway
+AA-BB-CC-DD-EE-22,, 多模网关, multimode_gateway
+
+[server]
+AA-BB-CC-DD-EE-31, 192.168.1.125, HA主机, haos
+
+[router]
+, 192.168.1.1, 主路由, main_router       # 无 MAC、只有 IP
+AA-BB-CC-DD-EE-41,, 旁路由, backup_router
+```
+
+### AP 名单 `ap.txt`（旧版单独文件，仍兼容）
 
 格式：`MAC, IP, 名称`。AP 由路由器 AC 管理，**不会出现在 `host_info` 终端表里**，因此集成直接对第 2 列 IP 做探测（ICMP → TCP）；IP 为空（`MAC,,名称`）的行跳过。第 3 列名称用于列表属性显示。
 
@@ -170,7 +192,7 @@ AA-BB-CC-DD-EE-02, 192.168.1.12, Bedroom AP
 
 > AP 探测与路由器 Web 会话无关：集成处于登录礼让期间，AP 状态仍正常刷新。
 
-### 分组在线名单 `gateway.txt` / `asr.txt` / `server.txt` / `router.txt`
+### 分组在线名单 `gateway.txt` / `asr.txt` / `server.txt` / `router.txt`（旧版单独文件，仍兼容）
 
 四份名单共用格式 `MAC, IP, 中文名, 英文名`，IP 动态或为空时用 `,,` 跳过（如 `MAC,,中文名,英文名`）：
 

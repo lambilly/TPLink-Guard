@@ -27,6 +27,7 @@ from .const import (
     CONF_GATEWAY_PATH,
     CONF_MATCH_BY,
     CONF_MONITORED_PATH,
+    CONF_NETWORK_PATH,
     CONF_ROUTER_PATH,
     CONF_SERVER_PATH,
     CONF_WATCHLIST_PATH,
@@ -38,6 +39,7 @@ from .const import (
     DEFAULT_LISTS_RELDIR,
     DEFAULT_MATCH_BY,
     DEFAULT_MONITORED_FILENAME,
+    DEFAULT_NETWORK_FILENAME,
     DEFAULT_PHONE_FILENAME,
     DEFAULT_PORT,
     DEFAULT_ROUTER_FILENAME,
@@ -56,6 +58,7 @@ def _user_schema(
     default_whitelist: str,
     default_guestphone: str,
     default_monitored: str,
+    default_network: str,
     default_ap: str,
     default_gateway: str,
     default_asr: str,
@@ -80,6 +83,7 @@ def _user_schema(
             vol.Optional(
                 CONF_MONITORED_PATH, default=default_monitored
             ): str,
+            vol.Optional(CONF_NETWORK_PATH, default=default_network): str,
             vol.Optional(CONF_AP_PATH, default=default_ap): str,
             vol.Optional(CONF_GATEWAY_PATH, default=default_gateway): str,
             vol.Optional(CONF_ASR_PATH, default=default_asr): str,
@@ -108,6 +112,10 @@ def _options_schema(current: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_MONITORED_PATH,
                 default=current.get(CONF_MONITORED_PATH, ""),
+            ): str,
+            vol.Optional(
+                CONF_NETWORK_PATH,
+                default=current.get(CONF_NETWORK_PATH, ""),
             ): str,
             vol.Optional(
                 CONF_AP_PATH,
@@ -151,6 +159,9 @@ class TPLinkGuardConfigFlow(ConfigFlow, domain=DOMAIN):
             DEFAULT_LISTS_RELDIR, DEFAULT_PHONE_FILENAME
         )
         default_monitored = self.hass.config.path(DEFAULT_LISTS_RELDIR, DEFAULT_MONITORED_FILENAME)
+        default_network = self.hass.config.path(
+            DEFAULT_LISTS_RELDIR, DEFAULT_NETWORK_FILENAME
+        )
         default_ap = self.hass.config.path(DEFAULT_LISTS_RELDIR, DEFAULT_AP_FILENAME)
         default_gateway = self.hass.config.path(
             DEFAULT_LISTS_RELDIR, DEFAULT_GATEWAY_FILENAME
@@ -197,6 +208,7 @@ class TPLinkGuardConfigFlow(ConfigFlow, domain=DOMAIN):
                 default_whitelist,
                 default_guestphone,
                 default_monitored,
+                default_network,
                 default_ap,
                 default_gateway,
                 default_asr,

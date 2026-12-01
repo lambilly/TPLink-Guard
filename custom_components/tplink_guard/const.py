@@ -14,6 +14,10 @@ CONF_GATEWAY_PATH = "gateway_path"
 CONF_ASR_PATH = "asr_path"
 CONF_SERVER_PATH = "server_path"
 CONF_ROUTER_PATH = "router_path"
+# Merged network-infra list: one ``network.txt`` file with [ap]/[asr]/
+# [gateway]/[server]/[router] sections replaces the five files above.
+# When it exists it takes precedence over the per-group files.
+CONF_NETWORK_PATH = "network_path"
 CONF_MATCH_BY = "match_by"
 
 DEFAULT_NAME = "TPLink Guard"
@@ -29,6 +33,7 @@ DEFAULT_GATEWAY_FILENAME = "gateway.txt"
 DEFAULT_ASR_FILENAME = "asr.txt"
 DEFAULT_SERVER_FILENAME = "server.txt"
 DEFAULT_ROUTER_FILENAME = "router.txt"
+DEFAULT_NETWORK_FILENAME = "network.txt"
 # Checklist groups share one list-driven engine: each group has its own
 # TXT file, sensor and legacy-compatible attributes.
 CHECKLIST_GROUPS: tuple[tuple[str, str, str], ...] = (
