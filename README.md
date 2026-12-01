@@ -99,7 +99,7 @@
    |---|---|---|---|
    | `whitelist.example.txt` | `whitelist.txt` | 白名单 | 必需 |
    | `guestphone.example.txt` | `guestphone.txt` | 客人手机名单 | 可选 |
-   | `device.example.txt` | `device.txt` | 设备终端名单（生成 tracker） | 可选 |
+   | `device.example.txt` | `device.txt` | 设备终端名单：其中每一台设备都会生成一个 `device_tracker` 实体 | 可选 |
    | `network.example.txt` | `network.txt` | 网络设备名单（AP / ASR / 网关 / 路由 / 服务器） | 可选 |
 
    按自己的终端填写即可；不需要的分组留空文件或空分区，对应实体仍会创建但计数为 0。
