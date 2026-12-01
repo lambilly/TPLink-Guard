@@ -1,4 +1,4 @@
-# TPLink Guard 网络基础设施名单示例（合并版 network.txt）
+# TPLink Guard 网络设备名单示例（合并版 network.txt）
 # 五类固定终端合并为一个文件，用分区标记区分；这是脱敏示例，MAC 均为虚构（02-00-00-00-00-xx 本地管理段）
 # 真实格式说明见 lists/network.txt 文件头注释
 #

@@ -14,7 +14,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "Match by",
           "monitored_path": "Device terminals list file path",
-          "network_path": "Merged network list file path (network.txt, sections [ap]/[asr]/[gateway]/[router]/[server])"
+          "network_path": "Network device list file path"
         }
       }
     },
@@ -30,7 +30,7 @@
   "services": {
     "reload_whitelist": {
       "name": "Reload lists",
-      "description": "Re-read all configured list files (whitelist, guest phone, device and merged network list) and refresh all entities."
+      "description": "Re-read all configured list files (whitelist, guest phone, device and network device lists) and refresh all entities."
     }
   },
   "options": {
@@ -43,7 +43,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "Match by",
           "monitored_path": "Device terminals list file path",
-          "network_path": "Merged network list file path (network.txt, sections [ap]/[asr]/[gateway]/[router]/[server])"
+          "network_path": "Network device list file path"
         }
       }
     }

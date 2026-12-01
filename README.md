@@ -74,7 +74,7 @@
    | `whitelist.example.txt` | `whitelist.txt` | 白名单 | 必需 |
    | `guestphone.example.txt` | `guestphone.txt` | 客人手机名单 | 可选 |
    | `device.example.txt` | `device.txt` | 设备终端名单（生成 tracker） | 可选 |
-   | `network.example.txt` | `network.txt` | 网络基础设施合并名单（AP / ASR / 网关 / 服务器 / 路由） | 可选 |
+   | `network.example.txt` | `network.txt` | 网络设备名单（AP / ASR / 网关 / 服务器 / 路由） | 可选 |
 
    按你自己的终端填写；不需要的分组可留空文件（或空分区），对应实体仍会创建但计数为 0。
    `network.txt` 是 v1.6.18 起的合并格式：一个文件用 `[ap] / [asr] / [gateway] / [server] / [router]` 分区代替原来的五个单独 TXT（`ap.txt`、`asr.txt`、`gateway.txt`、`server.txt`、`router.txt`）。**`network.txt` 存在时优先生效**，五个旧文件会被忽略；旧文件也可以继续使用（向后兼容），但请不要同时维护两份。
@@ -97,7 +97,7 @@
 | 白名单路径 | `lists/whitelist.txt` | 必需 |
 | 客人手机名单路径 | `lists/guestphone.txt` | — |
 | 设备终端名单路径 | `lists/device.txt` | — |
-| 网络基础设施合并名单路径 | `lists/network.txt` | v1.6.18 起为一个文件（分区 `[ap]/[asr]/[gateway]/[server]/[router]`），存在时优先生效；旧的五个单独路径字段已从配置界面移除 |
+| 网络设备名单路径 | `lists/network.txt` | v1.6.18 起为一个文件（分区 `[ap]/[asr]/[gateway]/[router]/[server]`），存在时优先生效；旧的五个单独路径字段已从配置界面移除 |
 | 匹配方式 | `both` | `mac` / `ip` / `both`，用于白名单身份识别 |
 
 ## 名单文件
@@ -156,7 +156,7 @@ AA-BB-CC-DD-EE-02,, 设备A, dev_a, mac
 AA-BB-CC-DD-EE-03, 192.168.1.30, 网络存储, nas, ip
 ```
 
-### 网络基础设施合并名单 `network.txt`
+### 网络设备名单 `network.txt`
 
 v1.6.18 起推荐使用合并名单：一个文件分五个区，分区标记为 `[ap]`、`[asr]`、`[gateway]`、`[server]`、`[router]`，各区保留自己原有的行格式与 `#` 注释。**该文件存在时优先生效**，原来的 `ap.txt` / `asr.txt` / `gateway.txt` / `server.txt` / `router.txt` 会被忽略；删掉 `[xxx]` 分区即清空该分组，分区名写错会在日志中告警。
 

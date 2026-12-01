@@ -75,7 +75,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.monitored_path = monitored_path
         self.monitored: list[dict[str, str]] = load_monitored(monitored_path)
         self._monitored_mtime = whitelist_mtime(monitored_path)
-        # Merged network-infra list (network.txt with [ap]/[asr]/[gateway]/
+        # Merged network-device list (network.txt with [ap]/[asr]/[gateway]/
         # [server]/[router] sections). When the file exists it takes
         # precedence over the five per-group files, so existing installs
         # migrate without touching their config entry.

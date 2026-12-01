@@ -14,7 +14,7 @@ CONF_GATEWAY_PATH = "gateway_path"
 CONF_ASR_PATH = "asr_path"
 CONF_SERVER_PATH = "server_path"
 CONF_ROUTER_PATH = "router_path"
-# Merged network-infra list: one ``network.txt`` file with [ap]/[asr]/
+# Merged network-device list: one ``network.txt`` file with [ap]/[asr]/
 # [gateway]/[server]/[router] sections replaces the five files above.
 # When it exists it takes precedence over the per-group files.
 CONF_NETWORK_PATH = "network_path"
