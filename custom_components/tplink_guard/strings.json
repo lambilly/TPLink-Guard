@@ -14,12 +14,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "匹配方式",
           "monitored_path": "Device terminals list file path",
-          "network_path": "Merged network list (network.txt, sections [ap]/[asr]/[gateway]/[server]/[router]; takes precedence when present)",
-          "ap_path": "AP list file path",
-          "gateway_path": "Gateway / proxy list file path",
-          "asr_path": "ASR terminal list file path",
-          "server_path": "Server / host list file path",
-          "router_path": "Network infrastructure list file path"
+          "network_path": "Merged network list (network.txt, sections [ap]/[asr]/[gateway]/[server]/[router]; takes precedence when present)"
         }
       }
     },
@@ -48,12 +43,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "匹配方式",
           "monitored_path": "Device terminals list file path",
-          "network_path": "Merged network list (network.txt, sections [ap]/[asr]/[gateway]/[server]/[router]; takes precedence when present)",
-          "ap_path": "AP list file path",
-          "gateway_path": "Gateway / proxy list file path",
-          "asr_path": "ASR terminal list file path",
-          "server_path": "Server / host list file path",
-          "router_path": "Network infrastructure list file path"
+          "network_path": "Merged network list (network.txt, sections [ap]/[asr]/[gateway]/[server]/[router]; takes precedence when present)"
         }
       }
     }

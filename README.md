@@ -97,7 +97,7 @@
 | 白名单路径 | `lists/whitelist.txt` | 必需 |
 | 客人手机名单路径 | `lists/guestphone.txt` | — |
 | 设备终端名单路径 | `lists/device.txt` | — |
-| AP / 网关 / ASR / 服务器 / 路由器名单路径 | `lists/<组名>.txt` | — |
+| 网络基础设施合并名单路径 | `lists/network.txt` | v1.6.18 起为一个文件（分区 `[ap]/[asr]/[gateway]/[server]/[router]`），存在时优先生效；旧的五个单独路径字段已从配置界面移除 |
 | 匹配方式 | `both` | `mac` / `ip` / `both`，用于白名单身份识别 |
 
 ## 名单文件
