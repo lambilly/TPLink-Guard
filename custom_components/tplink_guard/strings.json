@@ -30,7 +30,7 @@
   "services": {
     "reload_whitelist": {
       "name": "重新加载名单",
-      "description": "Re-read all configured list files (whitelist, guest phone, device, AP, gateway, ASR, server, router) and refresh all entities."
+      "description": "Re-read all configured list files (whitelist, guest phone, device and merged network list) and refresh all entities."
     }
   },
   "options": {

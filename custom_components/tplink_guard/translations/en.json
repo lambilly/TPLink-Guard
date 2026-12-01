@@ -14,11 +14,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "Match by",
           "monitored_path": "Device terminals list file path",
-          "ap_path": "AP list file path",
-          "gateway_path": "Gateway / proxy list file path",
-          "asr_path": "ASR terminal list file path",
-          "server_path": "Server / host list file path",
-          "router_path": "Network infrastructure list file path"
+          "network_path": "Merged network list file path (network.txt, sections [ap]/[asr]/[gateway]/[router]/[server])"
         }
       }
     },
@@ -34,7 +30,7 @@
   "services": {
     "reload_whitelist": {
       "name": "Reload lists",
-      "description": "Re-read all configured list files (whitelist, guest phone, device, AP, gateway, ASR, server, router) and refresh all entities."
+      "description": "Re-read all configured list files (whitelist, guest phone, device and merged network list) and refresh all entities."
     }
   },
   "options": {
@@ -47,11 +43,7 @@
           "watchlist_path": "Guest phone list file path",
           "match_by": "Match by",
           "monitored_path": "Device terminals list file path",
-          "ap_path": "AP list file path",
-          "gateway_path": "Gateway / proxy list file path",
-          "asr_path": "ASR terminal list file path",
-          "server_path": "Server / host list file path",
-          "router_path": "Network infrastructure list file path"
+          "network_path": "Merged network list file path (network.txt, sections [ap]/[asr]/[gateway]/[router]/[server])"
         }
       }
     }
