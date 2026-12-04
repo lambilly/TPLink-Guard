@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import TPLinkGuardCoordinator
+from .whitelist import format_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -443,9 +444,11 @@ class TPLinkGuardSensor(CoordinatorEntity, SensorEntity):
             ]
             # Structured rows for notifications. Node-RED reads this to
             # report device name / AP / SSID / first-seen time, not just IP.
+            # MAC is display-formatted (XX-XX-...); freq_band and
+            # connect_type are renamed from the router's freq_name/type.
             unknown_detail = [
                 {
-                    "mac": str(device.get("mac") or ""),
+                    "mac": format_mac(device.get("mac")),
                     "ip": str(device.get("ip") or ""),
                     "hostname": str(device.get("hostname") or ""),
                     "ssid": str(device.get("ssid") or ""),
@@ -453,8 +456,8 @@ class TPLinkGuardSensor(CoordinatorEntity, SensorEntity):
                     "connect_date": str(device.get("connect_date") or ""),
                     "connect_time": str(device.get("connect_time") or ""),
                     "rssi": str(device.get("rssi") or ""),
-                    "freq_name": str(device.get("freq_name") or ""),
-                    "type": str(device.get("type") or ""),
+                    "freq_band": str(device.get("freq_name") or ""),
+                    "connect_type": str(device.get("type") or ""),
                 }
                 for device in unknown_devices
             ]

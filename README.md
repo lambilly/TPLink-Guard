@@ -257,10 +257,10 @@ AA-BB-CC-DD-EE-31, 192.168.1.125, HA主机, haos
 **陌生终端明细** `unknown_online_detail` 是结构化数组，每项含：
 
 ```
-mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq_name / type
+mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq_band / connect_type
 ```
 
-其中 `hostname` 是设备上报名（可判断设备类型），`ap_name` 是所连 AP（可推断位置），`connect_date + connect_time` 是本次连接时间——这些字段很适合放进通知文案。
+其中 `mac` 统一为 `AA-BB-CC-DD-EE-FF` 显示格式；`hostname` 是设备上报名（可判断设备类型），`ap_name` 是所连 AP（可推断位置），`connect_date + connect_time` 是本次连接时间，`freq_band` 是频段、`connect_type` 是连接类型——这些字段很适合放进通知文案。
 
 **tracker 的 `source` / `mode`**：
 

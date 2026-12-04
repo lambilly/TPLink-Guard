@@ -23,6 +23,18 @@ def normalize_mac(value: str | None) -> str:
     return cleaned if len(cleaned) == 12 else cleaned
 
 
+def format_mac(value: str | None) -> str:
+    """Format a MAC as XX-XX-XX-XX-XX-XX for display in entity attributes.
+
+    Falls back to the raw value when it is not a valid 12-digit MAC.
+    Internal comparisons keep using normalize_mac; this is display-only.
+    """
+    mac = normalize_mac(value)
+    if len(mac) != 12:
+        return str(value or "")
+    return "-".join(mac[i : i + 2] for i in range(0, 12, 2))
+
+
 @dataclass
 class Whitelist:
     """Known devices indexed by MAC and IP."""

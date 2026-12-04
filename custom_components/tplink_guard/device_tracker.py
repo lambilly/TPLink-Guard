@@ -42,7 +42,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ATTR_LAST_UPDATE, DOMAIN
 from .coordinator import TPLinkGuardCoordinator
-from .whitelist import normalize_mac
+from .whitelist import format_mac, normalize_mac
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -216,7 +216,7 @@ class MonitoredTerminalTracker(CoordinatorEntity, DeviceTrackerEntity):
             source = "mac" if device else ""
             mode = "both"
         return {
-            "mac": self._mac,
+            "mac": format_mac(self._mac),
             "ip": ip,
             "hostname": hostname,
             "source": source,
