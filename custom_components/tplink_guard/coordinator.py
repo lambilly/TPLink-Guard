@@ -452,9 +452,10 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> dict[str, Any]:
         """Resolve the phone roster (``phone.txt``) for Phone Online Count.
 
-        Rows are ``MAC,IP,使用者,型号``. MAC is the primary signal; an
-        optional static IP adds a LAN-probe fallback. DHCP phones should
-        leave the IP column empty to avoid probing a stale address.
+        Rows are ``MAC,IP,使用者,型号[,mode]``. Column 5 picks the decision
+        mode, same as ``device.txt``: ``ip`` (probe only — for fixed-IP
+        phones judged by active use), ``mac`` (MAC hit only), empty/``both``
+        (MAC OR probe). ``mac``-mode rows never need a probe.
         """
         entries = self.phones
         if not entries:
@@ -470,7 +471,9 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if device.get("mac")
         }
         probe_indexes = [
-            index for index, entry in enumerate(entries) if entry.get("ip")
+            index
+            for index, entry in enumerate(entries)
+            if entry.get("ip") and entry.get("mode") != "mac"
         ]
         probe_results = await asyncio.gather(
             *(
@@ -490,15 +493,33 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         rows: list[dict[str, Any]] = []
         for index, entry in enumerate(entries):
             mac = str(entry.get("mac") or "")
+            probe_ip = str(entry.get("ip") or "")
+            mode = str(entry.get("mode") or "both")
             matched = by_mac.get(mac)
-            online = matched is not None or ip_online.get(index, False)
+            probed = ip_online.get(index, False)
+            if mode == "ip":
+                online = probed
+            elif mode == "mac":
+                online = matched is not None
+            else:
+                online = matched is not None or probed
+            if matched and probed and mode == "both":
+                source = "mac+ip"
+            elif matched and mode != "ip":
+                source = "mac"
+            elif probed and mode != "mac":
+                source = "ip"
+            else:
+                source = ""
             rows.append(
                 {
                     "mac": mac,
-                    "ip": str(matched.get("ip") or "") if matched else str(entry.get("ip") or ""),
+                    "ip": str(matched.get("ip") or "") if matched else probe_ip,
                     "name": str(entry.get("name") or mac),
                     "model": str(entry.get("model") or entry.get("name") or mac),
                     "online": online,
+                    "source": source,
+                    "mode": mode,
                 }
             )
         online_count = sum(1 for row in rows if row["online"])

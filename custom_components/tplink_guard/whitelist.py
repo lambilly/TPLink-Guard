@@ -232,11 +232,14 @@ def load_whitelist(path: str | os.PathLike[str] | None) -> Whitelist:
 def load_phones(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
     """Load the phone roster (``lists/phone.txt``).
 
-    Each line is ``MAC, IP, name, model`` where ``name`` is the occupant
-    (e.g. ``ding``) and ``model`` is the phone model (e.g. ``Nova13``).
-    The IP column is optional (``MAC,,name,model``); when present it adds a
-    LAN-probe fallback. The legacy 3-column form ``MAC, IP, name`` is still
-    accepted, with ``model`` falling back to ``name``.
+    Each line is ``MAC, IP, name, model[, mode]`` where ``name`` is the
+    occupant (e.g. ``ding``) and ``model`` is the phone model (e.g.
+    ``Nova13``). Column 5 (optional) is the decision mode, same as
+    ``device.txt``: ``ip`` = probe only, ``mac`` = MAC hit only,
+    empty/``both`` = MAC OR probe. Use ``ip`` for fixed-IP phones that are
+    judged by active network use rather than presence at home. The legacy
+    3-column form ``MAC, IP, name`` is still accepted, with ``model``
+    falling back to ``name``.
 
     A dedicated parser is used instead of :func:`load_whitelist` because the
     whitelist reader merges every column after the IP into a single note,
@@ -269,6 +272,20 @@ def load_phones(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
             ip = fields[1]
         name = fields[2].strip() if len(fields) >= 3 else ""
         model = fields[3].strip() if len(fields) >= 4 else ""
+        # Column 5 (optional): decision mode, same semantics as device.txt.
+        # ``ip`` = probe only, ``mac`` = MAC hit only, empty/``both`` = OR.
+        mode_raw = fields[4].strip().lower() if len(fields) >= 5 else ""
+        if mode_raw in ("mac", "ip"):
+            mode = mode_raw
+        else:
+            if mode_raw not in ("", "both", "mac+ip", "all"):
+                _LOGGER.debug(
+                    "Unknown phone mode %r in %s, using mac+ip", mode_raw, text
+                )
+            mode = "both"
+        if mode == "ip" and not ip:
+            _LOGGER.debug("ip mode without probe IP in %s, using mac+ip", text)
+            mode = "both"
         if not mac and not ip:
             continue
         key = mac or ip
@@ -281,6 +298,7 @@ def load_phones(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
                 "ip": ip,
                 "name": name or mac,
                 "model": model or name or mac,
+                "mode": mode,
             }
         )
     return result
