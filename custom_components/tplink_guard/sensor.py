@@ -38,6 +38,9 @@ OBJECT_IDS: dict[str, str] = {
     # Guest visit sensor follows HA's natural prefixed id:
     # sensor.tplink_guard_guest_visit_count.
     "guest_visit": "guest_visit_count",
+    # Phone roster: pinned to the unprefixed sensor.phone_online_count so
+    # it can replace the legacy Node-RED template entity of the same id.
+    "phone_online_count": "phone_online_count",
     "router_model": "firmware_model",
     "ap_online_count": "ap_online_count",
     "gateway_online_count": "gateway_online_count",
@@ -68,6 +71,11 @@ SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
         key="monitored_online_count",
         name="Device Online Count",
         icon="mdi:monitor-eye",
+    ),
+    SensorEntityDescription(
+        key="phone_online_count",
+        name="Phone Online Count",
+        icon="mdi:cellphone-basic",
     ),
     SensorEntityDescription(
         key="router_model",
@@ -188,8 +196,38 @@ async def async_setup_entry(
         entity = TPLinkGuardSensor(coordinator, entry.entry_id, description)
         if description.key == "guest_visit":
             _pin_guest_identity(registry, entry, entity)
+        elif description.key == "phone_online_count":
+            _pin_phone_identity(registry, entry, entity)
         entities.append(entity)
     async_add_entities(entities)
+
+
+def _pin_phone_identity(registry, entry: ConfigEntry, entity) -> None:
+    """Pin the phone sensor entity_id to ``sensor.phone_online_count``.
+
+    The old Node-RED template entity used this unprefixed id. HA 2026.11
+    derives ids from the device + entity name (which would give
+    ``sensor.tplink_guard_phone_online_count``), so pin the wanted id
+    explicitly. The user removes the old Node-RED entity before restart.
+    """
+    wanted = "sensor.phone_online_count"
+    entry_obj = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        entity.unique_id,
+        config_entry=entry,
+        original_name="Phone Online Count",
+    )
+    updates: dict[str, str] = {}
+    if entry_obj.entity_id != wanted:
+        updates["new_entity_id"] = wanted
+    if entry_obj.name != "Phone Online Count":
+        updates["name"] = "Phone Online Count"
+    if updates:
+        try:
+            registry.async_update_entity(entry_obj.entity_id, **updates)
+        except Exception:  # noqa: BLE001 - e.g. id taken by the old entity
+            _LOGGER.warning("Could not pin phone sensor identity to %s", wanted, exc_info=True)
 
 
 def _pin_guest_identity(registry, entry: ConfigEntry, entity) -> None:
@@ -259,6 +297,12 @@ class TPLinkGuardSensor(CoordinatorEntity, SensorEntity):
             self._attr_has_entity_name = False
             self._attr_name = description.name
             self._attr_native_unit_of_measurement = "人"
+        elif description.key == "phone_online_count":
+            # Id pinned to the unprefixed sensor.phone_online_count (legacy
+            # Node-RED template id); unit "部" matches the old entity.
+            self._attr_has_entity_name = False
+            self._attr_name = description.name
+            self._attr_native_unit_of_measurement = "部"
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -312,6 +356,35 @@ class TPLinkGuardSensor(CoordinatorEntity, SensorEntity):
                 "device_offline_list": "｜".join(offline) or "无",
                 "update_time": _format_time(data.get(ATTR_LAST_UPDATE)),
                 ATTR_LAST_UPDATE: data.get(ATTR_LAST_UPDATE),
+            }
+        if key == "phone_online_count":
+            # Phone roster (phone.txt). Attribute names mirror the legacy
+            # Node-RED sensor.phone_online_count so flows keep working.
+            devices = data.get("phone_devices") or []
+            names = [str(device.get("name") or "").strip() for device in devices]
+            online = [
+                name
+                for device, name in zip(devices, names)
+                if device.get("online") and name
+            ]
+            offline = [
+                name
+                for device, name in zip(devices, names)
+                if not device.get("online") and name
+            ]
+            return {
+                "phone_all_count": data.get("phone_all_count"),
+                "phone_online_count": data.get("phone_online_count"),
+                "phone_offline_count": data.get("phone_offline_count"),
+                "phone_all_list": "｜".join(n for n in names if n) or "无",
+                "phone_online_list": "｜".join(online) or "无",
+                "phone_offline_list": "｜".join(offline) or "无",
+                "phone_detail": (
+                    f"{len(online)}部手机在线：" + "｜".join(online)
+                    if online
+                    else ""
+                ),
+                "update_time": _format_time(data.get(ATTR_LAST_UPDATE)),
             }
         if key == "ap_online_count":
             # Legacy Node-RED produced sensor.ap_online_count with these

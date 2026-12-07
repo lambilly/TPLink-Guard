@@ -102,6 +102,7 @@
    | `whitelist.example.txt` | `whitelist.txt` | 白名单 | 必需 |
    | `guestphone.example.txt` | `guestphone.txt` | 客人手机名单 | 可选 |
    | `device.example.txt` | `device.txt` | 设备终端名单：其中每一台设备都会生成一个 `device_tracker` 实体 | 可选 |
+   | `phone.example.txt` | `phone.txt` | 手机名单：生成 `sensor.phone_online_count`（统计自己家人的手机在线数） | 可选 |
    | `network.example.txt` | `network.txt` | 网络设备名单（AP / ASR / 网关 / 路由 / 服务器） | 可选 |
 
    按自己的终端填写即可；不需要的分组留空文件或空分区，对应实体仍会创建但计数为 0。
@@ -129,6 +130,7 @@
 | 白名单路径 | `lists/whitelist.txt` | 必需 |
 | 客人手机名单路径 | `lists/guestphone.txt` | — |
 | 设备终端名单路径 | `lists/device.txt` | — |
+| 手机名单路径 | `lists/phone.txt` | 生成 `sensor.phone_online_count`，见下文 |
 | 网络设备名单路径 | `lists/network.txt` | 一个文件、五个分区，见下文 |
 | 匹配方式 | `both` | `mac` / `ip` / `both`，用于白名单身份识别 |
 
@@ -161,6 +163,22 @@ AA-BB-CC-DD-EE-02,, 只写名称也可以
 AA-BB-CC-DD-EE-01, 192.168.1.140, 张三, 三哥
 AA-BB-CC-DD-EE-02, 192.168.1.141, 李四, 小李
 ```
+
+### 手机名单 `phone.txt`
+
+格式：`MAC, IP, 名称`，用于生成 `sensor.phone_online_count`（统计自己家人的手机在线数）。**与客人手机名单 `guestphone.txt` 是两回事**：这份名单统计"自家人手机在不在线"，不参与来访判定；客人名单统计"客人来访"。
+
+- 手机 IP 通常是 DHCP 动态分配，**IP 列留空**（`MAC,,名称`），只用 MAC 比对路由器在线终端表
+- 如果某台手机做了静态绑定，可填 IP 作为额外探测兜底（MAC 不在线但 IP 可达时仍判在线）
+- 名单里的名称用于 `phone_online_list` / `phone_offline_list` 等属性显示
+
+```
+70-A7-03-95-88-62,, ding
+30-A9-98-7D-5E-AE,, lam
+DC-D4-44-72-54-A5,, susu
+```
+
+> **升级说明**：本实体替代了旧 Node-RED 里的 `sensor.phone_online_count` 模板传感器，实体 ID 与 8 个属性名（`phone_all_count` / `phone_online_count` / `phone_offline_count` / `phone_all_list` / `phone_online_list` / `phone_offline_list` / `phone_detail` / `update_time`）保持一致，单位「部」。升级时请先删除 Node-RED 流里的旧 `sensor.phone_online_count` 实体，避免实体 ID 冲突，再重启 HA。
 
 ### 设备终端名单 `device.txt`
 
@@ -246,6 +264,7 @@ AA-BB-CC-DD-EE-31, 192.168.1.125, HA主机, haos
 | `sensor.tplink_guard_all_online_count` | All Online Count | 在线终端总数（个） | `whitelist_all_count / whitelist_online_count / whitelist_offline_count / whitelist_all_list / whitelist_online_list / whitelist_offline_list`；`static_ip_count / static_ip_enabled / static_ip_limit`；`unknown_online_count / unknown_online_list / unknown_online_detail`；`update_time` |
 | `sensor.tplink_guard_guest_visit_count` | Guest Visit Count | 在家客人数（人） | `guest_all_count / guest_all_list / guest_home_count / guest_home_list / guest_nick_list / guest_out_count / guest_out_list / guest_detail / update_time` |
 | `sensor.tplink_guard_device_online_count` | Device Online Count | 设备在线数（个） | `device_all_count / device_online_count / device_offline_count / device_all_list / device_online_list / device_offline_list / update_time` |
+| `sensor.phone_online_count` | Phone Online Count | 手机在线数（部） | `phone_all_count / phone_online_count / phone_offline_count / phone_all_list / phone_online_list / phone_offline_list / phone_detail / update_time` |
 | `sensor.tplink_guard_ap_online_count` | AP Online Count | 在线 AP 数（个） | `ap_all_count / ap_online_count / ap_offline_count / ap_all_list / ap_online_list / ap_offline_list / update_time` |
 | `sensor.tplink_guard_gateway_online_count` | Gateway Online Count | 网关在线数（台） | `gateway_*`（同上的 7 项） |
 | `sensor.tplink_guard_asr_online_count` | ASR Online Count | ASR 在线数（个） | `asr_*`（同上的 7 项） |
@@ -270,13 +289,14 @@ mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq
 说明：
 
 - 列表类属性（如 `*_list`）以 `｜` 分隔，无内容显示「无」；`unknown_online_list` 为逗号分隔的 IP 串，无陌生终端时为 `none`
-- HA 2026.11 起新安装的实体 ID 由实体名转写派生（`_attr_suggested_object_id` 被忽略），因此实体统一用英文名与 `tplink_guard_` 前缀。已注册实体 ID 不会随版本自动改变；需要自定义 ID 可在「设置 → 设备与服务 → 实体」里改名，集成不会覆盖手动改名
+- HA 2026.11 起新安装的实体 ID 由实体名转写派生（`_attr_suggested_object_id` 被忽略），因此实体统一用英文名与 `tplink_guard_` 前缀；**唯一例外是 `sensor.phone_online_count`**（为兼容旧 Node-RED 模板实体，主动 pin 成无前缀 ID）。已注册实体 ID 不会随版本自动改变；需要自定义 ID 可在「设置 → 设备与服务 → 实体」里改名，集成不会覆盖手动改名
 
 ---
 
 ## 自动化与 Node-RED
 
 - **客人来访**：读 `sensor.tplink_guard_guest_visit_count`。状态是在家人数，`guest_home_list / guest_out_list` 为在家 / 外出姓名，`guest_nick_list` 为在家昵称，`guest_detail` 为来访文字说明。
+- **自家人手机在线**：读 `sensor.phone_online_count`（由 `phone.txt` 驱动）。状态是在线手机数，`phone_online_list / phone_offline_list` 为在线 / 离线手机名称。该实体的 ID 无 `tplink_guard_` 前缀，是为兼容旧 Node-RED 模板传感器。
 - **陌生终端**：读 `sensor.tplink_guard_all_online_count` 的属性。`unknown_online_count` 为陌生在线数，`unknown_online_list` 为 IP 串，`unknown_online_detail` 为结构化明细（含设备名、AP、SSID、上线时间）。
 - **触发建议**：用 template 监听 `unknown_online_list` 的属性变化，而不是 `numeric_state above: 0`——后者在陌生终端从 1 台变 2 台时不会再次触发。属性变化触发建议再加"仅新 IP 才放行 + 定时节流"，避免每轮刷新刷屏。
 
@@ -290,7 +310,7 @@ mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq
 
 | 服务 | 说明 |
 |---|---|
-| `tplink_guard.reload_whitelist` | 立即从配置路径重新读取全部名单（白名单、客人手机、设备终端与网络设备名单）并刷新实体状态。名单变化通常会自动重载，此服务用于手动强制刷新。 |
+| `tplink_guard.reload_whitelist` | 立即从配置路径重新读取全部名单（白名单、客人手机、设备终端、手机与网络设备名单）并刷新实体状态。名单变化通常会自动重载，此服务用于手动强制刷新。 |
 
 ---
 

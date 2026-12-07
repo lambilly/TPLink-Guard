@@ -25,6 +25,7 @@ from .const import (
     CONF_MATCH_BY,
     CONF_MONITORED_PATH,
     CONF_NETWORK_PATH,
+    CONF_PHONE_PATH,
     CONF_WATCHLIST_PATH,
     CONF_WHITELIST_PATH,
     DEFAULT_HOST,
@@ -33,6 +34,7 @@ from .const import (
     DEFAULT_MONITORED_FILENAME,
     DEFAULT_NETWORK_FILENAME,
     DEFAULT_PHONE_FILENAME,
+    DEFAULT_PHONE_LIST_FILENAME,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_USERNAME,
@@ -48,6 +50,7 @@ def _user_schema(
     default_whitelist: str,
     default_guestphone: str,
     default_monitored: str,
+    default_phone: str,
     default_network: str,
 ) -> vol.Schema:
     return vol.Schema(
@@ -68,6 +71,7 @@ def _user_schema(
             vol.Optional(
                 CONF_MONITORED_PATH, default=default_monitored
             ): str,
+            vol.Optional(CONF_PHONE_PATH, default=default_phone): str,
             vol.Optional(CONF_NETWORK_PATH, default=default_network): str,
             vol.Optional(CONF_MATCH_BY, default=DEFAULT_MATCH_BY): vol.In(MATCH_MODES),
         }
@@ -92,6 +96,10 @@ def _options_schema(current: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_MONITORED_PATH,
                 default=current.get(CONF_MONITORED_PATH, ""),
+            ): str,
+            vol.Optional(
+                CONF_PHONE_PATH,
+                default=current.get(CONF_PHONE_PATH, ""),
             ): str,
             vol.Optional(
                 CONF_NETWORK_PATH,
@@ -119,6 +127,9 @@ class TPLinkGuardConfigFlow(ConfigFlow, domain=DOMAIN):
             DEFAULT_LISTS_RELDIR, DEFAULT_PHONE_FILENAME
         )
         default_monitored = self.hass.config.path(DEFAULT_LISTS_RELDIR, DEFAULT_MONITORED_FILENAME)
+        default_phone = self.hass.config.path(
+            DEFAULT_LISTS_RELDIR, DEFAULT_PHONE_LIST_FILENAME
+        )
         default_network = self.hass.config.path(
             DEFAULT_LISTS_RELDIR, DEFAULT_NETWORK_FILENAME
         )
@@ -157,6 +168,7 @@ class TPLinkGuardConfigFlow(ConfigFlow, domain=DOMAIN):
                 default_whitelist,
                 default_guestphone,
                 default_monitored,
+                default_phone,
                 default_network,
             ),
             errors=errors,

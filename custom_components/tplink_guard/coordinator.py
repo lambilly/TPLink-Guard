@@ -51,6 +51,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         match_by: str,
         scan_interval: int,
         monitored_path: str | None = None,
+        phone_path: str | None = None,
         network_path: str | None = None,
         ap_path: str | None = None,
         gateway_path: str | None = None,
@@ -75,6 +76,12 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.monitored_path = monitored_path
         self.monitored: list[dict[str, str]] = load_monitored(monitored_path)
         self._monitored_mtime = whitelist_mtime(monitored_path)
+        # Phone roster: independent from the guest watchlist. Each row is
+        # MAC,IP,名称; phones normally use an empty IP (DHCP) and are matched
+        # by MAC against the router's online host table.
+        self.phone_path = phone_path
+        self.phones: Whitelist = load_whitelist(phone_path)
+        self._phone_mtime = whitelist_mtime(phone_path)
         # Merged network-device list (network.txt with [ap]/[asr]/[gateway]/
         # [server]/[router] sections). When the file exists it takes
         # precedence over the five per-group files, so existing installs
@@ -140,6 +147,8 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._watchlist_mtime = whitelist_mtime(self.watchlist_path)
         self.monitored = load_monitored(self.monitored_path)
         self._monitored_mtime = whitelist_mtime(self.monitored_path)
+        self.phones = load_whitelist(self.phone_path)
+        self._phone_mtime = whitelist_mtime(self.phone_path)
         self.aps = self._load_ap_list()
         self._ap_mtime = whitelist_mtime(self.ap_path)
         self._network_mtime = whitelist_mtime(self.network_path)
@@ -164,6 +173,11 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Monitored list changed, reloading")
             self.monitored = load_monitored(self.monitored_path)
             self._monitored_mtime = current
+        current = whitelist_mtime(self.phone_path)
+        if current and current != self._phone_mtime:
+            _LOGGER.debug("Phone list changed, reloading")
+            self.phones = load_whitelist(self.phone_path)
+            self._phone_mtime = current
         # Merged network.txt: one mtime drives AP + all checklist groups.
         if self._network_file_active():
             current = whitelist_mtime(self.network_path)
@@ -431,6 +445,67 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "monitored_devices": rows,
         }
 
+    async def _async_phone_snapshot(
+        self, devices: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Resolve the phone roster (``phone.txt``) for Phone Online Count.
+
+        Rows are ``MAC,IP,名称``. MAC is the primary signal; an optional
+        static IP adds a LAN-probe fallback. DHCP phones should leave the
+        IP column empty to avoid probing a stale address.
+        """
+        entries = list(self.phones.entries.values())
+        if not entries:
+            return {
+                "phone_all_count": 0,
+                "phone_online_count": 0,
+                "phone_offline_count": 0,
+                "phone_devices": [],
+            }
+        by_mac = {
+            str(device.get("mac") or ""): device
+            for device in devices
+            if device.get("mac")
+        }
+        probe_indexes = [
+            index for index, entry in enumerate(entries) if entry.get("ip")
+        ]
+        probe_results = await asyncio.gather(
+            *(
+                async_probe_ap(
+                    str(entries[index].get("ip") or ""),
+                    timeout=AP_PROBE_TIMEOUT,
+                )
+                for index in probe_indexes
+            ),
+            return_exceptions=True,
+        )
+        ip_online = {
+            index: result is True
+            for index, result in zip(probe_indexes, probe_results)
+        }
+
+        rows: list[dict[str, Any]] = []
+        for index, entry in enumerate(entries):
+            mac = str(entry.get("mac") or "")
+            matched = by_mac.get(mac)
+            online = matched is not None or ip_online.get(index, False)
+            rows.append(
+                {
+                    "mac": mac,
+                    "ip": str(matched.get("ip") or "") if matched else str(entry.get("ip") or ""),
+                    "name": str(entry.get("hostname") or entry.get("note") or mac),
+                    "online": online,
+                }
+            )
+        online_count = sum(1 for row in rows if row["online"])
+        return {
+            "phone_all_count": len(rows),
+            "phone_online_count": online_count,
+            "phone_offline_count": len(rows) - online_count,
+            "phone_devices": rows,
+        }
+
     async def _async_ap_snapshot(self) -> dict[str, Any]:
         """Probe APs directly; independent of the router admin session."""
         ap_devices = await async_probe_aps(self.aps, timeout=AP_PROBE_TIMEOUT)
@@ -545,6 +620,8 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         monitored_offline_count = monitored_snapshot["monitored_offline_count"]
         monitored_devices = monitored_snapshot["monitored_devices"]
 
+        phone_snapshot = await self._async_phone_snapshot(devices)
+
         static_devices: list[dict[str, Any]] = []
         try:
             static_rows = await self.client.async_get_static_assignments()
@@ -613,6 +690,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "monitored_online_count": monitored_online_count,
             "monitored_offline_count": monitored_offline_count,
             "monitored_devices": monitored_devices,
+            **phone_snapshot,
             ATTR_WATCHLIST: watchlist_devices,
             "static_count": len(static_devices),
             "static_enabled_count": static_enabled,

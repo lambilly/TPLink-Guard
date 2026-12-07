@@ -24,6 +24,7 @@ from .const import (
     CONF_MATCH_BY,
     CONF_MONITORED_PATH,
     CONF_NETWORK_PATH,
+    CONF_PHONE_PATH,
     CONF_ROUTER_PATH,
     CONF_SERVER_PATH,
     CONF_WATCHLIST_PATH,
@@ -36,6 +37,7 @@ from .const import (
     DEFAULT_MONITORED_FILENAME,
     DEFAULT_NETWORK_FILENAME,
     DEFAULT_PHONE_FILENAME,
+    DEFAULT_PHONE_LIST_FILENAME,
     DEFAULT_ROUTER_FILENAME,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SERVER_FILENAME,
@@ -82,7 +84,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LEGACY_NAMES = {
         "tplink_guard_whitelist.txt": DEFAULT_WHITELIST_FILENAME,
         "tplink_guard_phone.txt": DEFAULT_PHONE_FILENAME,
-        "phone.txt": DEFAULT_PHONE_FILENAME,
         "tplink_guard_monitored.txt": DEFAULT_MONITORED_FILENAME,
         "monitored.txt": DEFAULT_MONITORED_FILENAME,
         "tplink_guard_watchlist.txt": DEFAULT_PHONE_FILENAME,
@@ -106,6 +107,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             in (
                 DEFAULT_WHITELIST_FILENAME,
                 DEFAULT_PHONE_FILENAME,
+                DEFAULT_PHONE_LIST_FILENAME,
                 DEFAULT_MONITORED_FILENAME,
                 DEFAULT_AP_FILENAME,
                 DEFAULT_GATEWAY_FILENAME,
@@ -144,6 +146,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entry.data.get(CONF_MONITORED_PATH)
                 or hass.config.path(DEFAULT_MONITORED_FILENAME),
             )
+        ),
+        phone_path=_config_path(
+            options.get(CONF_PHONE_PATH, entry.data.get(CONF_PHONE_PATH))
+            or hass.config.path(DEFAULT_LISTS_RELDIR, DEFAULT_PHONE_LIST_FILENAME)
         ),
         network_path=_config_path(
             options.get(CONF_NETWORK_PATH, entry.data.get(CONF_NETWORK_PATH))

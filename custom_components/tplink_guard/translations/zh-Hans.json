@@ -14,6 +14,7 @@
           "watchlist_path": "客人手机名单文件路径",
           "match_by": "匹配方式",
           "monitored_path": "设备终端名单文件路径",
+          "phone_path": "手机名单文件路径（phone.txt）",
           "network_path": "网络设备名单文件路径"
         }
       }
@@ -30,7 +31,7 @@
   "services": {
     "reload_whitelist": {
       "name": "重新加载名单",
-      "description": "立即从配置的文件路径重新读取白名单、客人手机名单、设备终端名单与网络设备名单，并刷新所有实体状态。"
+      "description": "立即从配置的文件路径重新读取白名单、客人手机名单、设备终端名单、手机名单与网络设备名单，并刷新所有实体状态。"
     }
   },
   "options": {
@@ -43,6 +44,7 @@
           "watchlist_path": "客人手机名单文件路径",
           "match_by": "匹配方式",
           "monitored_path": "设备终端名单文件路径",
+          "phone_path": "手机名单文件路径（phone.txt）",
           "network_path": "网络设备名单文件路径"
         }
       }
