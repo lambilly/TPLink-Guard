@@ -207,13 +207,15 @@ def _migrate_phone_identity(registry, entry: ConfigEntry, entity) -> None:
     """Migrate the phone sensor to the common prefixed entity_id scheme.
 
     Earlier releases pinned this sensor to ``sensor.phone_online_count`` to
-    replace a legacy Node-RED template entity. All other sensors use HA's
-    natural ``tplink_guard_`` prefix, so move the stale registry id to
-    ``sensor.tplink_guard_phone_online_count``. A manually renamed entity is
-    left alone; only the exact legacy id is migrated.
+    replace a legacy Node-RED template entity. When that id is still held by
+    the template, HA instead derives ``sensor.tplink_guard_<hash>_phone_online_count``.
+    Both forms are migrated to ``sensor.tplink_guard_phone_online_count``; any
+    other id is treated as a user rename and left alone.
     """
     legacy = "sensor.phone_online_count"
     wanted = "sensor.tplink_guard_phone_online_count"
+    entry_hex = entity.unique_id.rsplit("_phone_online_count", 1)[0].lower()
+    auto_hashed = f"sensor.tplink_guard_{entry_hex}_phone_online_count"
     entry_obj = registry.async_get_or_create(
         "sensor",
         DOMAIN,
@@ -221,7 +223,7 @@ def _migrate_phone_identity(registry, entry: ConfigEntry, entity) -> None:
         config_entry=entry,
         original_name="Phone Online Count",
     )
-    if entry_obj.entity_id != legacy:
+    if entry_obj.entity_id == wanted or entry_obj.entity_id not in (legacy, auto_hashed):
         return
     try:
         registry.async_update_entity(entry_obj.entity_id, new_entity_id=wanted)
