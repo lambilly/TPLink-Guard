@@ -168,15 +168,16 @@ AA-BB-CC-DD-EE-02, 192.168.1.141, 李四, 小李
 
 格式：`MAC, IP, 使用者, 手机型号`，用于生成 `sensor.tplink_guard_phone_online_count`（统计自己家人的手机在线数）。**与客人手机名单 `guestphone.txt` 是两回事**：这份名单统计"自家人手机在不在线"，不参与来访判定；客人名单统计"客人来访"。
 
-- 手机 IP 通常是 DHCP 动态分配，**IP 列留空**（`MAC,,使用者,型号`），只用 MAC 比对路由器在线终端表
-- 如果某台手机做了静态绑定，可填 IP 作为额外探测兜底（MAC 不在线但 IP 可达时仍判在线）
+- 在线判定：**MAC 命中路由器在线终端表 或 IP 探测通，即为在线**（二者取或），探测由集成内置并发执行，跟随本集成刷新周期，不依赖 HA 的 ping 集成
+- 做了静态 / 固定 IP 绑定的手机建议填上 IP：可加快「上线」发现（ping 通即在线，不必等路由器表更新）；**离线仍以 MAC 从路由器表消失为准，填 IP 不加快离线判定**
+- DHCP 动态 IP 的手机把 IP 列**留空**（`MAC,,使用者,型号`），只用 MAC 比对，避免探测到已漂移的旧地址
 - 第 3 列「使用者」仅作留档；第 4 列「型号」用于 `phone_all_list` / `phone_online_list` / `phone_offline_list` 与 `phone_detail` 显示（如 `Nova13 | Nova12`）
 - 旧的 3 列格式 `MAC, IP, 名称` 仍兼容，型号回退为名称
 
 ```
-70-A7-03-95-88-62,, ding, Honor
-30-A9-98-7D-5E-AE,, lam, Nova13
-DC-D4-44-72-54-A5,, susu, Nova12
+70-A7-03-95-88-62, 192.168.1.61, ding, Honor
+30-A9-98-7D-5E-AE, 192.168.1.62, lam, Nova13
+DC-D4-44-72-54-A5, 192.168.1.63, susu, Nova12
 ```
 
 > **升级说明**：本实体替代了旧 Node-RED 里的 `sensor.phone_online_count` 模板传感器，8 个属性名（`phone_all_count` / `phone_online_count` / `phone_offline_count` / `phone_all_list` / `phone_online_list` / `phone_offline_list` / `phone_detail` / `update_time`）保持一致，单位「部」。实体 ID 统一为 `sensor.tplink_guard_phone_online_count`（与其他实体相同的 `tplink_guard_` 前缀），旧的无前缀 ID 会在集成加载时自动迁移。升级时请删除 Node-RED 流里的旧 `sensor.phone_online_count` 模板实体，并把所有引用旧 ID 的自动化 / 显示推送配置改为新 ID，再重启 HA。
