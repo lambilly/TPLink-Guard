@@ -229,6 +229,63 @@ def load_whitelist(path: str | os.PathLike[str] | None) -> Whitelist:
         return Whitelist()
 
 
+def load_phones(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
+    """Load the phone roster (``lists/phone.txt``).
+
+    Each line is ``MAC, IP, name, model`` where ``name`` is the occupant
+    (e.g. ``ding``) and ``model`` is the phone model (e.g. ``Nova13``).
+    The IP column is optional (``MAC,,name,model``); when present it adds a
+    LAN-probe fallback. The legacy 3-column form ``MAC, IP, name`` is still
+    accepted, with ``model`` falling back to ``name``.
+
+    A dedicated parser is used instead of :func:`load_whitelist` because the
+    whitelist reader merges every column after the IP into a single note,
+    which would swallow the separate model field.
+    """
+    if not path:
+        return []
+    file_path = Path(path)
+    if not file_path.exists():
+        _LOGGER.warning("Phone list file not found: %s", file_path)
+        return []
+    result: list[dict[str, str]] = []
+    seen: set[str] = set()
+    try:
+        lines = file_path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError) as err:
+        _LOGGER.error("Failed to read phone list %s: %s", file_path, err)
+        return []
+    for line in lines:
+        text = line.strip()
+        if not text or text.startswith("#"):
+            continue
+        body = text.split("#", 1)[0]
+        fields = [field.strip() for field in body.split(",")]
+        if not fields:
+            continue
+        mac = normalize_mac(fields[0])
+        ip = ""
+        if len(fields) >= 2 and re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", fields[1]):
+            ip = fields[1]
+        name = fields[2].strip() if len(fields) >= 3 else ""
+        model = fields[3].strip() if len(fields) >= 4 else ""
+        if not mac and not ip:
+            continue
+        key = mac or ip
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(
+            {
+                "mac": mac,
+                "ip": ip,
+                "name": name or mac,
+                "model": model or name or mac,
+            }
+        )
+    return result
+
+
 def load_monitored(path: str | os.PathLike[str] | None) -> list[dict[str, str]]:
     """Load the device-terminal list (``lists/device.txt``).
 

@@ -360,30 +360,34 @@ class TPLinkGuardSensor(CoordinatorEntity, SensorEntity):
             }
         if key == "phone_online_count":
             # Phone roster (phone.txt). Attribute names mirror the legacy
-            # Node-RED template sensor so dashboards keep working.
+            # Node-RED template sensor so dashboards keep working. The *_list
+            # attributes and phone_detail show the phone MODEL (e.g. Nova13)
+            # rather than the occupant name; the occupant stays in
+            # phone_devices[].name for reference.
             devices = data.get("phone_devices") or []
-            names = [str(device.get("name") or "").strip() for device in devices]
+            models = [
+                str(device.get("model") or device.get("name") or "").strip()
+                for device in devices
+            ]
             online = [
-                name
-                for device, name in zip(devices, names)
-                if device.get("online") and name
+                model
+                for device, model in zip(devices, models)
+                if device.get("online") and model
             ]
             offline = [
-                name
-                for device, name in zip(devices, names)
-                if not device.get("online") and name
+                model
+                for device, model in zip(devices, models)
+                if not device.get("online") and model
             ]
             return {
                 "phone_all_count": data.get("phone_all_count"),
                 "phone_online_count": data.get("phone_online_count"),
                 "phone_offline_count": data.get("phone_offline_count"),
-                "phone_all_list": "｜".join(n for n in names if n) or "无",
-                "phone_online_list": "｜".join(online) or "无",
-                "phone_offline_list": "｜".join(offline) or "无",
+                "phone_all_list": " | ".join(m for m in models if m) or "无",
+                "phone_online_list": " | ".join(online) or "无",
+                "phone_offline_list": " | ".join(offline) or "无",
                 "phone_detail": (
-                    f"{len(online)}部手机在线：" + "｜".join(online)
-                    if online
-                    else ""
+                    " | ".join(online) + "手机在线。" if online else ""
                 ),
                 "update_time": _format_time(data.get(ATTR_LAST_UPDATE)),
             }

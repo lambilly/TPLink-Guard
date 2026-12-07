@@ -30,6 +30,7 @@ from .whitelist import (
     load_checklist_by_mac,
     load_monitored,
     load_network_section,
+    load_phones,
     load_whitelist,
     split_watch_note,
     summarize_device,
@@ -77,10 +78,11 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.monitored: list[dict[str, str]] = load_monitored(monitored_path)
         self._monitored_mtime = whitelist_mtime(monitored_path)
         # Phone roster: independent from the guest watchlist. Each row is
-        # MAC,IP,名称; phones normally use an empty IP (DHCP) and are matched
-        # by MAC against the router's online host table.
+        # MAC,IP,使用者,型号; phones normally use an empty IP (DHCP) and are
+        # matched by MAC against the router's online host table. The model
+        # drives the phone_*_list attributes and phone_detail text.
         self.phone_path = phone_path
-        self.phones: Whitelist = load_whitelist(phone_path)
+        self.phones: list[dict[str, str]] = load_phones(phone_path)
         self._phone_mtime = whitelist_mtime(phone_path)
         # Merged network-device list (network.txt with [ap]/[asr]/[gateway]/
         # [server]/[router] sections). When the file exists it takes
@@ -147,7 +149,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._watchlist_mtime = whitelist_mtime(self.watchlist_path)
         self.monitored = load_monitored(self.monitored_path)
         self._monitored_mtime = whitelist_mtime(self.monitored_path)
-        self.phones = load_whitelist(self.phone_path)
+        self.phones = load_phones(self.phone_path)
         self._phone_mtime = whitelist_mtime(self.phone_path)
         self.aps = self._load_ap_list()
         self._ap_mtime = whitelist_mtime(self.ap_path)
@@ -176,7 +178,7 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         current = whitelist_mtime(self.phone_path)
         if current and current != self._phone_mtime:
             _LOGGER.debug("Phone list changed, reloading")
-            self.phones = load_whitelist(self.phone_path)
+            self.phones = load_phones(self.phone_path)
             self._phone_mtime = current
         # Merged network.txt: one mtime drives AP + all checklist groups.
         if self._network_file_active():
@@ -450,11 +452,11 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> dict[str, Any]:
         """Resolve the phone roster (``phone.txt``) for Phone Online Count.
 
-        Rows are ``MAC,IP,名称``. MAC is the primary signal; an optional
-        static IP adds a LAN-probe fallback. DHCP phones should leave the
-        IP column empty to avoid probing a stale address.
+        Rows are ``MAC,IP,使用者,型号``. MAC is the primary signal; an
+        optional static IP adds a LAN-probe fallback. DHCP phones should
+        leave the IP column empty to avoid probing a stale address.
         """
-        entries = list(self.phones.entries.values())
+        entries = self.phones
         if not entries:
             return {
                 "phone_all_count": 0,
@@ -494,7 +496,8 @@ class TPLinkGuardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 {
                     "mac": mac,
                     "ip": str(matched.get("ip") or "") if matched else str(entry.get("ip") or ""),
-                    "name": str(entry.get("hostname") or entry.get("note") or mac),
+                    "name": str(entry.get("name") or mac),
+                    "model": str(entry.get("model") or entry.get("name") or mac),
                     "online": online,
                 }
             )

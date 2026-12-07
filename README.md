@@ -166,16 +166,17 @@ AA-BB-CC-DD-EE-02, 192.168.1.141, 李四, 小李
 
 ### 手机名单 `phone.txt`
 
-格式：`MAC, IP, 名称`，用于生成 `sensor.tplink_guard_phone_online_count`（统计自己家人的手机在线数）。**与客人手机名单 `guestphone.txt` 是两回事**：这份名单统计"自家人手机在不在线"，不参与来访判定；客人名单统计"客人来访"。
+格式：`MAC, IP, 使用者, 手机型号`，用于生成 `sensor.tplink_guard_phone_online_count`（统计自己家人的手机在线数）。**与客人手机名单 `guestphone.txt` 是两回事**：这份名单统计"自家人手机在不在线"，不参与来访判定；客人名单统计"客人来访"。
 
-- 手机 IP 通常是 DHCP 动态分配，**IP 列留空**（`MAC,,名称`），只用 MAC 比对路由器在线终端表
+- 手机 IP 通常是 DHCP 动态分配，**IP 列留空**（`MAC,,使用者,型号`），只用 MAC 比对路由器在线终端表
 - 如果某台手机做了静态绑定，可填 IP 作为额外探测兜底（MAC 不在线但 IP 可达时仍判在线）
-- 名单里的名称用于 `phone_online_list` / `phone_offline_list` 等属性显示
+- 第 3 列「使用者」仅作留档；第 4 列「型号」用于 `phone_all_list` / `phone_online_list` / `phone_offline_list` 与 `phone_detail` 显示（如 `Nova13 | Nova12`）
+- 旧的 3 列格式 `MAC, IP, 名称` 仍兼容，型号回退为名称
 
 ```
-70-A7-03-95-88-62,, ding
-30-A9-98-7D-5E-AE,, lam
-DC-D4-44-72-54-A5,, susu
+70-A7-03-95-88-62,, ding, Honor
+30-A9-98-7D-5E-AE,, lam, Nova13
+DC-D4-44-72-54-A5,, susu, Nova12
 ```
 
 > **升级说明**：本实体替代了旧 Node-RED 里的 `sensor.phone_online_count` 模板传感器，8 个属性名（`phone_all_count` / `phone_online_count` / `phone_offline_count` / `phone_all_list` / `phone_online_list` / `phone_offline_list` / `phone_detail` / `update_time`）保持一致，单位「部」。实体 ID 统一为 `sensor.tplink_guard_phone_online_count`（与其他实体相同的 `tplink_guard_` 前缀），旧的无前缀 ID 会在集成加载时自动迁移。升级时请删除 Node-RED 流里的旧 `sensor.phone_online_count` 模板实体，并把所有引用旧 ID 的自动化 / 显示推送配置改为新 ID，再重启 HA。
@@ -296,7 +297,7 @@ mac / ip / hostname / ssid / ap_name / connect_date / connect_time / rssi / freq
 ## 自动化与 Node-RED
 
 - **客人来访**：读 `sensor.tplink_guard_guest_visit_count`。状态是在家人数，`guest_home_list / guest_out_list` 为在家 / 外出姓名，`guest_nick_list` 为在家昵称，`guest_detail` 为来访文字说明。
-- **自家人手机在线**：读 `sensor.tplink_guard_phone_online_count`（由 `phone.txt` 驱动）。状态是在线手机数，`phone_online_list / phone_offline_list` 为在线 / 离线手机名称。该实体与其他实体一样使用 `tplink_guard_` 前缀。
+- **自家人手机在线**：读 `sensor.tplink_guard_phone_online_count`（由 `phone.txt` 驱动）。状态是在线手机数，`phone_online_list / phone_offline_list` 为在线 / 离线手机型号（如 `Nova13 | Nova12`），`phone_detail` 为「Nova13 | Nova12手机在线。」。该实体与其他实体一样使用 `tplink_guard_` 前缀。
 - **陌生终端**：读 `sensor.tplink_guard_all_online_count` 的属性。`unknown_online_count` 为陌生在线数，`unknown_online_list` 为 IP 串，`unknown_online_detail` 为结构化明细（含设备名、AP、SSID、上线时间）。
 - **触发建议**：用 template 监听 `unknown_online_list` 的属性变化，而不是 `numeric_state above: 0`——后者在陌生终端从 1 台变 2 台时不会再次触发。属性变化触发建议再加"仅新 IP 才放行 + 定时节流"，避免每轮刷新刷屏。
 

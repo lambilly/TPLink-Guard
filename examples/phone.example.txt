@@ -1,9 +1,11 @@
 # TPLink Guard 手机名单示例
-# 行格式：MAC, IP, 名称 —— 用于生成 sensor.tplink_guard_phone_online_count
+# 行格式：MAC, IP, 使用者, 手机型号 —— 用于生成 sensor.tplink_guard_phone_online_count
 # 手机 IP 通常为 DHCP 动态分配，IP 列留空、只用 MAC 比对在线终端表；
-# 若某台做了静态绑定，可填 IP 作为探测兜底（MAC,,名称 表示留空 IP）。
+# 若某台做了静态绑定，可填 IP 作为探测兜底（MAC,,使用者,型号 表示留空 IP）。
+# *_list 属性与 phone_detail 显示手机型号；第 3 列使用者名仅作留档。
+# 旧的 3 列格式（MAC,IP,名称）仍可用，型号回退为名称。
 # 以 # 开头的行为注释；修改后自动重载，也可调用 tplink_guard.reload_whitelist
 
-02-00-00-00-00-71,, phone_a
-02-00-00-00-00-72,, phone_b
-02-00-00-00-00-73,, phone_c
+02-00-00-00-00-71,, phone_a, ModelA
+02-00-00-00-00-72,, phone_b, ModelB
+02-00-00-00-00-73,, phone_c, ModelC
